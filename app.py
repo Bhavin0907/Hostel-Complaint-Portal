@@ -4,20 +4,19 @@ from datetime import date
 import mysql.connector
 from flask import Flask, jsonify, request
 from mysql.connector import Error
+from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
 
-DB_CONFIG = {
-    "host": "localhost",
-    "user": "root",
-    "password": "Crystal@2024*",
-    "database": "hostel_complaint",
-    "port": 3306,
-}
-
 
 def get_db():
-    return mysql.connector.connect(**DB_CONFIG)
+    return mysql.connector.connect(
+        host=os.environ.get("MYSQL_HOST", "localhost"),
+        port=int(os.environ.get("MYSQL_PORT", "3306")),
+        user=os.environ.get("MYSQL_USER", "root"),
+        password=os.environ.get("MYSQL_PASSWORD", ""),
+        database=os.environ.get("MYSQL_DB", "hostel_complaint"),
+    )
 
 
 def close_db(conn, cursor):
@@ -70,15 +69,17 @@ def login():
         cursor = conn.cursor(dictionary=True)
         cursor.execute(
             """
-            SELECT student_id, name, dob, phn_no, age
+            SELECT student_id, name, dob, phn_no, age, `password`
             FROM Student
-            WHERE name = %s AND `password` = %s
+            WHERE name = %s
             """,
-            (username, password),
+            (username,),
         )
         row = cursor.fetchone()
-        if not row:
+        stored = row.get("password") if row else None
+        if not row or not stored or not check_password_hash(stored, password):
             return jsonify({"success": False, "error": "Invalid username or password"}), 401
+        row.pop("password", None)
         if row.get("dob") is not None and hasattr(row["dob"], "isoformat"):
             row["dob"] = row["dob"].isoformat()
         return jsonify({"success": True, "student": row}), 200
@@ -115,6 +116,8 @@ def register():
             400,
         )
 
+    password_hash = generate_password_hash(password)
+
     conn = cursor = None
     try:
         conn = get_db()
@@ -124,7 +127,7 @@ def register():
             INSERT INTO Student (name, dob, phn_no, age, `password`)
             VALUES (%s, %s, %s, %s, %s)
             """,
-            (name, dob, phn_no, age, password),
+            (name, dob, phn_no, age, password_hash),
         )
         conn.commit()
         return jsonify({"success": True, "student_id": cursor.lastrowid}), 201
