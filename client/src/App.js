@@ -1,8 +1,8 @@
 import React, { useMemo } from "react";
 import { BrowserRouter, Routes, Route, Navigate, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { LayoutDashboard, FilePlus2, List } from "lucide-react";
-import Login from "./components/Login";
-import Register from "./components/Register";
+import LoginFormPage from "./components/LoginForm";
+import RegisterFormPage from "./components/RegisterForm";
 import Dashboard from "./components/Dashboard";
 import ComplaintForm from "./components/ComplaintForm";
 import ComplaintList from "./components/ComplaintList";
@@ -108,7 +108,7 @@ export default function App() {
             path="/login"
             element={
               <PublicOnly>
-                <Login />
+                <LoginFormPage />
               </PublicOnly>
             }
           />
@@ -116,7 +116,7 @@ export default function App() {
             path="/register"
             element={
               <PublicOnly>
-                <Register />
+                <RegisterFormPage />
               </PublicOnly>
             }
           />
