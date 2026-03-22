@@ -1,12 +1,33 @@
 import os
 from datetime import date
 
+from dotenv import load_dotenv
 import mysql.connector
+
+load_dotenv()
 from flask import Flask, jsonify, request
 from mysql.connector import Error
 from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
+
+
+@app.before_request
+def handle_cors_preflight():
+    if request.method == "OPTIONS":
+        r = app.make_response(("", 204))
+        r.headers["Access-Control-Allow-Origin"] = "*"
+        r.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        r.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, OPTIONS"
+        return r
+
+
+@app.after_request
+def add_cors_headers(response):
+    response.headers["Access-Control-Allow-Origin"] = "*"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, OPTIONS"
+    return response
 
 
 def get_db():
@@ -51,15 +72,38 @@ def normalize_status(raw):
     return None
 
 
+@app.route("/", methods=["GET"])
+def root():
+    return (
+        jsonify(
+            {
+                "success": True,
+                "service": "Hostel Complaint Portal API",
+                "status": "ok",
+                "endpoints": {
+                    "POST /login": "Login",
+                    "POST /register": "Register student",
+                    "POST /complaint": "Submit complaint",
+                    "GET /complaints": "List complaints",
+                    "PUT /update-status": "Update complaint status",
+                    "GET /stats": "Complaint statistics",
+                },
+            }
+        ),
+        200,
+    )
+
+
 @app.route("/login", methods=["POST"])
 def login():
     data = request.get_json(silent=True) or {}
     username = (data.get("username") or "").strip()
     password = data.get("password")
+    student_id_param = data.get("student_id")
 
-    if not username or password is None or str(password).strip() == "":
+    if password is None or str(password).strip() == "":
         return (
-            jsonify({"success": False, "error": "username and password are required"}),
+            jsonify({"success": False, "error": "password is required"}),
             400,
         )
 
@@ -67,18 +111,57 @@ def login():
     try:
         conn = get_db()
         cursor = conn.cursor(dictionary=True)
-        cursor.execute(
-            """
-            SELECT student_id, name, dob, phn_no, age, `password`
-            FROM Student
-            WHERE name = %s
-            """,
-            (username,),
-        )
+
+        if student_id_param is not None and str(student_id_param).strip() != "":
+            try:
+                sid = int(student_id_param)
+            except (TypeError, ValueError):
+                return (
+                    jsonify({"success": False, "error": "student_id must be a number"}),
+                    400,
+                )
+            cursor.execute(
+                """
+                SELECT student_id, name, dob, phn_no, age, `password`
+                FROM Student
+                WHERE student_id = %s
+                """,
+                (sid,),
+            )
+        elif username:
+            cursor.execute(
+                """
+                SELECT student_id, name, dob, phn_no, age, `password`
+                FROM Student
+                WHERE name = %s
+                """,
+                (username,),
+            )
+        else:
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error": "username (name) or student_id is required",
+                    }
+                ),
+                400,
+            )
         row = cursor.fetchone()
         stored = row.get("password") if row else None
-        if not row or not stored or not check_password_hash(stored, password):
+        if not row or not stored:
             return jsonify({"success": False, "error": "Invalid username or password"}), 401
+
+        stored_str = str(stored)
+        # Werkzeug 3+ defaults to scrypt; older hashes use pbkdf2 — both need check_password_hash
+        if stored_str.startswith(("pbkdf2:", "scrypt:", "argon2")):
+            ok = check_password_hash(stored_str, password)
+        else:
+            ok = stored_str == password
+
+        if not ok:
+            return jsonify({"success": False, "error": "Invalid username or password"}), 401
+
         row.pop("password", None)
         if row.get("dob") is not None and hasattr(row["dob"], "isoformat"):
             row["dob"] = row["dob"].isoformat()
@@ -92,6 +175,7 @@ def login():
 @app.route("/register", methods=["POST"])
 def register():
     data = request.get_json(silent=True) or {}
+    student_id = data.get("student_id")
     name = (data.get("name") or "").strip()
     dob = data.get("dob")
     phn_no = data.get("phn_no")
@@ -99,7 +183,8 @@ def register():
     password = data.get("password")
 
     if (
-        not name
+        student_id is None
+        or not name
         or dob is None
         or phn_no is None
         or age is None
@@ -110,7 +195,7 @@ def register():
             jsonify(
                 {
                     "success": False,
-                    "error": "name, dob, phn_no, age, and password are required",
+                    "error": "student_id, name, dob, phn_no, age, and password are required",
                 }
             ),
             400,
@@ -123,19 +208,33 @@ def register():
         conn = get_db()
         cursor = conn.cursor()
         cursor.execute(
+            "SELECT 1 FROM Student WHERE student_id = %s LIMIT 1",
+            (student_id,),
+        )
+        if cursor.fetchone() is not None:
+            return (
+                jsonify({"success": False, "error": "Student ID already exists"}),
+                409,
+            )
+
+        cursor.execute(
             """
-            INSERT INTO Student (name, dob, phn_no, age, `password`)
-            VALUES (%s, %s, %s, %s, %s)
+            INSERT INTO Student (student_id, name, dob, phn_no, age, `password`)
+            VALUES (%s, %s, %s, %s, %s, %s)
             """,
-            (name, dob, phn_no, age, password_hash),
+            (student_id, name, dob, phn_no, age, password_hash),
         )
         conn.commit()
-        return jsonify({"success": True, "student_id": cursor.lastrowid}), 201
+        return jsonify({"success": True, "student_id": student_id}), 201
     except Error as e:
         if conn is not None:
             conn.rollback()
-        code = 409 if getattr(e, "errno", None) == 1062 else 400
-        return json_mysql_error(e, code)
+        if getattr(e, "errno", None) == 1062:
+            return (
+                jsonify({"success": False, "error": "Student ID already exists"}),
+                409,
+            )
+        return json_mysql_error(e, 400)
     finally:
         close_db(conn, cursor)
 

@@ -1,0 +1,42 @@
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: #e9ecef;
+}
+
+.app-main {
+  padding-top: 1.5rem;
+  padding-bottom: 2.5rem;
+}
+
+.portal-card {
+  border-radius: 0.75rem;
+  border: none;
+  box-shadow: 0 0.35rem 1.25rem rgba(0, 0, 0, 0.08);
+}
+
+.portal-card .card-body {
+  padding: 1.5rem;
+}
+
+.stat-card {
+  border-radius: 0.75rem;
+  border: none;
+  box-shadow: 0 0.35rem 1rem rgba(0, 0, 0, 0.07);
+  transition: transform 0.15s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+}
+
+.complaint-card {
+  border-radius: 0.75rem;
+  border: none;
+  box-shadow: 0 0.25rem 0.85rem rgba(0, 0, 0, 0.08);
+}
+
+.navbar-brand {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
