@@ -43,9 +43,9 @@ function Navbar() {
 
   if (loggedIn) {
     return (
-      <header>
-        <div className="container d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
-          <NavLink className="navbar-brand text-dark text-decoration-none fw-semibold mb-0" to="/dashboard">
+      <header className="portal-header">
+        <div className="container d-flex flex-wrap align-items-center justify-content-between gap-2 py-3">
+          <NavLink className="navbar-brand portal-brand-link text-decoration-none mb-0" to="/dashboard">
             Hostel Complaint Portal
           </NavLink>
           <button type="button" className="btn btn-outline-secondary btn-sm" onClick={logout}>
@@ -62,7 +62,7 @@ function Navbar() {
   }
 
   return (
-    <nav className="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <nav className="navbar navbar-expand-lg navbar-dark portal-public-nav shadow-sm">
       <div className="container">
         <NavLink className="navbar-brand" to="/login">
           Hostel Complaint Portal

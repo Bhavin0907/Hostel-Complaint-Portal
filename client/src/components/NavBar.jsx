@@ -5,20 +5,23 @@ const navBarStyles = `
 .nav-bar-root {
   display: flex;
   justify-content: center;
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
+  padding: 0.65rem 1rem 1rem;
+  margin-bottom: 0.5rem;
 }
 .nav-bar-inner {
   display: inline-flex;
   align-items: stretch;
-  gap: 0.25rem;
-  padding: 0.35rem;
-  background: #fff;
+  gap: 0.35rem;
+  padding: 0.4rem;
+  background: rgba(255, 255, 255, 0.04);
   border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow:
-    0 10px 15px -3px rgb(15 23 42 / 0.08),
-    0 4px 6px -4px rgb(15 23 42 / 0.06);
-  border: 1px solid rgb(226 232 240);
+    0 8px 32px rgba(0, 0, 0, 0.35),
+    0 0 0 1px rgba(59, 130, 246, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 .nav-bar-item {
   position: relative;
@@ -26,23 +29,33 @@ const navBarStyles = `
   align-items: center;
   justify-content: center;
   min-width: 2.75rem;
-  padding: 0.5rem 0.65rem;
+  padding: 0.55rem 0.65rem;
   border: none;
   background: transparent;
-  color: #64748b;
+  color: rgba(156, 163, 175, 0.95);
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
   border-radius: 9999px;
-  transition: color 0.15s ease;
+  transition: color 0.2s ease, transform 0.18s ease;
 }
-.nav-bar-item:hover { color: #0f172a; }
-.nav-bar-item.active { color: #0f172a; }
+.nav-bar-item:hover {
+  color: #e5e7eb;
+  transform: scale(1.02);
+}
+.nav-bar-item.active {
+  color: #fff;
+  text-shadow: 0 0 18px rgba(59, 130, 246, 0.45);
+}
 .nav-bar-indicator {
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  background: rgb(241 245 249);
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.35), rgba(30, 64, 175, 0.45));
+  box-shadow:
+    0 0 24px rgba(59, 130, 246, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(147, 197, 253, 0.25);
   z-index: 0;
 }
 .nav-bar-inner-content {
@@ -58,13 +71,16 @@ const navBarStyles = `
   height: 1.25rem;
   flex-shrink: 0;
 }
+.nav-bar-item.active .nav-bar-icon {
+  color: #93c5fd;
+}
 .nav-bar-label {
   display: none;
   white-space: nowrap;
 }
 @media (min-width: 768px) {
   .nav-bar-item {
-    padding: 0.5rem 1rem;
+    padding: 0.55rem 1.1rem;
     min-width: unset;
   }
   .nav-bar-label { display: inline; }
