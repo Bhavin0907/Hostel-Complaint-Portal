@@ -1,10 +1,12 @@
-import React from "react";
-import { BrowserRouter, Routes, Route, Navigate, NavLink, useNavigate } from "react-router-dom";
-import Login from "./components/Login";
-import Register from "./components/Register";
+import React, { useMemo } from "react";
+import { BrowserRouter, Routes, Route, Navigate, NavLink, useNavigate, useLocation } from "react-router-dom";
+import { LayoutDashboard, FilePlus2, List } from "lucide-react";
+import LoginFormPage from "./components/LoginForm";
+import RegisterFormPage from "./components/RegisterForm";
 import Dashboard from "./components/Dashboard";
 import ComplaintForm from "./components/ComplaintForm";
 import ComplaintList from "./components/ComplaintList";
+import NavBar from "./components/NavBar";
 
 function isLoggedIn() {
   return !!localStorage.getItem("student");
@@ -22,17 +24,47 @@ function PublicOnly({ children }) {
 
 function Navbar() {
   const navigate = useNavigate();
+  const location = useLocation();
   const loggedIn = isLoggedIn();
+
+  const navItems = useMemo(
+    () => [
+      { name: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+      { name: "New Complaint", url: "/complaint/new", icon: FilePlus2 },
+      { name: "Complaints", url: "/complaints", icon: List },
+    ],
+    []
+  );
 
   const logout = () => {
     localStorage.removeItem("student");
     navigate("/login");
   };
 
+  if (loggedIn) {
+    return (
+      <header className="portal-header">
+        <div className="container d-flex flex-wrap align-items-center justify-content-between gap-2 py-3">
+          <NavLink className="navbar-brand portal-brand-link text-decoration-none mb-0" to="/dashboard">
+            Hostel Complaint Portal
+          </NavLink>
+          <button type="button" className="btn btn-outline-secondary btn-sm" onClick={logout}>
+            Logout
+          </button>
+        </div>
+        <NavBar
+          items={navItems}
+          currentPath={location.pathname}
+          onItemClick={(item) => navigate(item.url)}
+        />
+      </header>
+    );
+  }
+
   return (
-    <nav className="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <nav className="navbar navbar-expand-lg navbar-dark portal-public-nav shadow-sm">
       <div className="container">
-        <NavLink className="navbar-brand" to={loggedIn ? "/dashboard" : "/login"}>
+        <NavLink className="navbar-brand" to="/login">
           Hostel Complaint Portal
         </NavLink>
         <button
@@ -48,43 +80,16 @@ function Navbar() {
         </button>
         <div className="collapse navbar-collapse" id="nav">
           <ul className="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-            {loggedIn ? (
-              <>
-                <li className="nav-item">
-                  <NavLink className="nav-link" to="/dashboard">
-                    Dashboard
-                  </NavLink>
-                </li>
-                <li className="nav-item">
-                  <NavLink className="nav-link" to="/complaint/new">
-                    New Complaint
-                  </NavLink>
-                </li>
-                <li className="nav-item">
-                  <NavLink className="nav-link" to="/complaints">
-                    Complaints
-                  </NavLink>
-                </li>
-                <li className="nav-item">
-                  <button type="button" className="btn btn-outline-light btn-sm ms-lg-2 mt-2 mt-lg-0" onClick={logout}>
-                    Logout
-                  </button>
-                </li>
-              </>
-            ) : (
-              <>
-                <li className="nav-item">
-                  <NavLink className="nav-link" to="/login">
-                    Login
-                  </NavLink>
-                </li>
-                <li className="nav-item">
-                  <NavLink className="nav-link" to="/register">
-                    Register
-                  </NavLink>
-                </li>
-              </>
-            )}
+            <li className="nav-item">
+              <NavLink className="nav-link" to="/login">
+                Login
+              </NavLink>
+            </li>
+            <li className="nav-item">
+              <NavLink className="nav-link" to="/register">
+                Register
+              </NavLink>
+            </li>
           </ul>
         </div>
       </div>
@@ -103,7 +108,7 @@ export default function App() {
             path="/login"
             element={
               <PublicOnly>
-                <Login />
+                <LoginFormPage />
               </PublicOnly>
             }
           />
@@ -111,7 +116,7 @@ export default function App() {
             path="/register"
             element={
               <PublicOnly>
-                <Register />
+                <RegisterFormPage />
               </PublicOnly>
             }
           />
